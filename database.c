@@ -24,12 +24,28 @@ typedef struct Connection {
     Database *db;
 } Connection;
 
-void die(const char *message) {
+void close_database(Connection *conn) {
+    if (conn) {
+        if (conn->file) {
+            fclose(conn->file);
+        }
+        if (conn->db) {
+            free(conn->db);
+        }
+        free(conn);
+    }
+}
+
+void die(const char *message, Connection *conn) {
     if (errno) {
         perror(message);
     } else {
         printf("ERROR: %s\n", message);
     }
+
+    if (conn != NULL)  close_database(conn);
+
+    exit(1);
 }
 
 void print_address (Address *addr) {
@@ -41,18 +57,18 @@ void print_address (Address *addr) {
 void load_database(Connection *conn) {
     int rc = fread(conn->db, sizeof(Database), 1, conn->file);
     if (rc != 1)
-        die("Failed to load database");
+        die("Failed to load database", conn);
 }
 
 Connection *open_database(const char *filename, char mode) {
     // mem allocate conn struct
     Connection *conn = malloc(sizeof(Connection));
     if (!conn)
-        die("failed to initialize connection");
+        die("failed to initialize connection", conn);
 
     conn->db = malloc(sizeof(Database));
     if (!conn->db)
-        die("failled to initialize database");
+        die("failled to initialize database", conn);
 
     if (mode == 'c') {
         conn->file = fopen(filename, "w");
@@ -66,33 +82,22 @@ Connection *open_database(const char *filename, char mode) {
     }
 
     if (!conn->file)
-        die("Failed to open database file");
-
+        die("Failed to open database file", conn);
+    
     return conn;
 }
 
-void close_database(Connection *conn) {
-    if (conn) {
-        if (conn->file) {
-            fclose(conn->file);
-        }
-        if (conn->db) {
-            free(conn->db);
-        }
-        free(conn);
-    }
-}
 
 void write_database(Connection *conn) {
     rewind(conn->file);
 
     int rc = fwrite(conn->db, sizeof(Database), 1, conn->file);
     if (rc != 1)
-        die("Failed to write database");
+        die("Failed to write database", conn);
 
     rc = fflush(conn->file);
     if (rc == -1)
-        die("Cannont flush database");
+        die("Cannont flush database", conn);
 }
 
 void create_database(Connection *conn) {
@@ -109,15 +114,15 @@ void set_database(Connection *conn, int index, const char *name, const char *ema
     printf("ROW %d", index);
     Address *addr = &conn->db->rows[index];
     if (addr->set)
-        die("Already set, delete first");
+        die("Already set, delete first", conn);
 
     char *res = strcpy(addr->name, name);
     if (!res)
-        die("Failed to copy name");
+        die("Failed to copy name", conn);
 
     res = strcpy(addr->email, email);
     if (!res)
-        die("Failed to copy email");
+        die("Failed to copy email", conn);
 
     print_address(addr);
     addr->set = 1;
@@ -130,7 +135,7 @@ void get_database(Connection *conn, int index) {
     if (addr->set) {
         print_address(addr);
     } else {
-        die("ID not set");
+        die("ID not set", conn);
     }
     
 }
@@ -154,7 +159,7 @@ void list_database(Connection *conn) {
 int main(int argc, char *argv[]) {
 
     if (argc < 3)
-        die("USAGE: database <dbfile> <action> [action params]");
+        die("USAGE: database <dbfile> <action> [action params]", NULL);
 
     char *filename = argv[1];
     char action = argv[2][0];
@@ -162,7 +167,7 @@ int main(int argc, char *argv[]) {
     int id = 0;
 
     if (argc > 3) id = atoi(argv[3]);
-    if (id >= MAX_ROWS) die("Too many records");
+    if (id >= MAX_ROWS) die("Too many records", NULL);
 
     switch (action) {
         case 'c':
@@ -172,20 +177,20 @@ int main(int argc, char *argv[]) {
             break;
 
         case 'g':
-            if (argc != 4) die("need to get a row");
+            if (argc != 4) die("need to get a row", NULL);
 
             get_database(conn, id);
             break;
 
         case 's':
-            if (argc != 6) die("Need id, name, email to set");
+            if (argc != 6) die("Need id, name, email to set", NULL);
             printf("set db row %d\n", id);
             set_database(conn, id, argv[4], argv[5]);
             write_database(conn);
             break;
 
         case 'd':
-            if (argc != 4) die("Need id to delete");
+            if (argc != 4) die("Need id to delete", NULL);
 
             delete_database(conn, id);
             write_database(conn);
@@ -197,7 +202,7 @@ int main(int argc, char *argv[]) {
             break;
 
         default:
-            die("Invalid action: c=create, g=get, s=set, d=del, l=list");
+            die("Invalid action: c=create, g=get, s=set, d=del, l=list", NULL);
 
     }
 
