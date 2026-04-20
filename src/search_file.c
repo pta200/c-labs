@@ -50,7 +50,7 @@ int main(int argc, char *argv[]) {
 
   int *non_flags = malloc(2 * sizeof(int));
 
-  int ign_case = check_for_case_flag(argc, argv, non_flags);
+  int is_case_insensitive = check_for_case_flag(argc, argv, non_flags);
 
   FILE *file = fopen(argv[non_flags[0]], "r");
 
@@ -63,7 +63,7 @@ int main(int argc, char *argv[]) {
   int read;
   while ((read = getline(&line, &len, file)) != -1) {
 
-    if (ign_case) {
+    if (is_case_insensitive) {
       line_cpy = malloc(read * sizeof(char));
       strncpy(line_cpy, line, read);
       lower_str(line_cpy, read);

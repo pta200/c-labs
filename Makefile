@@ -22,6 +22,14 @@ all: clean $(TARGET)
 $(TARGET): src/$(TARGET).c
 	$(CC) $(CFLAGS) -o $(TARGET) src/$(TARGET).c src/$(SRCS) $(LIBS)
 
+lib_load: clean $(TARGET)
+
+$(TARGET): src/$(TARGET).c
+	$(RM) libex.o libex.so
+	$(CC) -c src/libex.c -o libex.o
+	$(CC) -shared -o libex.so libex.o
+	$(CC) $(CFLAGS) -ldl -o $(TARGET) src/$(TARGET).c src/$(SRCS)
+
 
 clean:
 	$(RM) $(TARGET)
