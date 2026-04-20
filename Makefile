@@ -11,14 +11,18 @@ CFLAGS  = -g -Wall -Wextra -Wpedantic
 #   option, something like (this will link in libmylib.so and libm.so:
 LIBS = -luuid
 
+# additioanl src files
+SRCS = lablib.c
 
 # the build target executable:
 TARGET = $(MAIN_FILE)
 
 all: clean $(TARGET)
 
-$(TARGET): $(TARGET).c
-	$(CC) $(CFLAGS) -o $(TARGET) $(TARGET).c $(LIBS)
+$(TARGET): src/$(TARGET).c
+	$(CC) $(CFLAGS) -o $(TARGET) src/$(TARGET).c src/$(SRCS) $(LIBS)
+
 
 clean:
 	$(RM) $(TARGET)
+
